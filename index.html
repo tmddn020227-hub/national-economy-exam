@@ -1191,13 +1191,14 @@
     ];
 
     // State
-    const STORAGE_KEY = "nat_econ_exam_60_v1";
+    const STORAGE_KEY = "nat_econ_exam_60_v2";
     let state = {
       order: QUESTIONS.map(q => q.id),
       answers: {},       // { [id]: number | string }
+      revealed: {},      // { [id]: true } for short answer reveal button
       overrides: {},     // { [id]: true } manual override for short answer
       graded: false,
-      instantMode: false,
+      instantMode: true,
       chapterFilter: "all",
       typeFilter: "all",
       theme: "light"
@@ -1286,7 +1287,7 @@
         const b = document.createElement("button");
         b.className = "omr-btn";
         b.textContent = idx + 1;
-        const showResult = state.graded || (state.instantMode && isAnswered(q));
+        const showResult = state.graded || (state.instantMode && (isAnswered(q) || state.revealed[q.id]));
         if (showResult) {
           b.classList.add(isCorrect(q) ? "ok" : "no");
         } else if (isAnswered(q)) {
@@ -1346,7 +1347,7 @@
 
       filtered.forEach(q => {
         const displayNum = numMap.get(q.id);
-        const showRes = state.graded || (state.instantMode && isAnswered(q));
+        const showRes = state.graded || (state.instantMode && (q.type === "mc" ? isAnswered(q) : Boolean(state.revealed[q.id])));
         const ok = showRes && isCorrect(q);
         const wrong = showRes && !ok;
 
@@ -1417,6 +1418,7 @@
           });
           input.addEventListener("keydown", (e) => {
             if (e.key === "Enter") {
+              if (state.instantMode) state.revealed[q.id] = true;
               saveState();
               render();
             }
@@ -1426,8 +1428,9 @@
           if (state.instantMode) {
             const checkBtn = document.createElement("button");
             checkBtn.className = "primary";
-            checkBtn.textContent = "정답 확인";
+            checkBtn.textContent = "정답·해설 보기";
             checkBtn.onclick = () => {
+              state.revealed[q.id] = true;
               saveState();
               render();
             };
@@ -1493,6 +1496,7 @@
     function resetAll() {
       if (!confirm("모든 답안과 채점 기록을 초기화할까요?")) return;
       state.answers = {};
+      state.revealed = {};
       state.overrides = {};
       state.graded = false;
       state.typeFilter = "all";
